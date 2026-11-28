@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Auth.Api - Acceso Externo y Recuperación</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; background: #f8fafc; color: #1e293b; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+        h1 { font-size: 1.35rem; margin-bottom: 16px; }
+        h2 { font-size: 1.05rem; margin-top: 0; }
+        label { display: block; margin-top: 10px; font-size: 0.9rem; font-weight: 600; }
+        input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 6px; }
+        button, a.btn { display: inline-block; margin-top: 14px; padding: 10px 16px; border: none; border-radius: 6px; background: #2563eb; color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; }
+        button.secondary { background: #475569; }
+        textarea { width: 100%; height: 110px; margin-top: 8px; font-family: monospace; font-size: 0.85rem; padding: 8px; box-sizing: border-box; }
+        .msg { margin-top: 10px; padding: 10px; border-radius: 6px; font-size: 0.9rem; display: none; }
+        .ok { background: #dcfce7; color: #166534; }
+        .err { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+    <h1>Módulo de Autenticación - Auth.Api</h1>
+
+    <div class="card">
+        <h2>Acceso externo con Google (OpenID Connect)</h2>
+        <p>Inicia sesión con tu cuenta de Google para obtener el JWT local de la aplicación.</p>
+        <a class="btn" href="/api/auth/google-login">Ingresar con Google</a>
+
+        <div id="tokenBox" style="display:none; margin-top:16px;">
+            <label for="jwtOutput">JWT emitido por Auth.Api:</label>
+            <textarea id="jwtOutput" readonly></textarea>
+            <button class="secondary" type="button" onclick="copiarJwt()">Copiar JWT</button>
+        </div>
+        <div id="googleMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+        <h2>Restablecer contraseña</h2>
+        <form id="resetForm">
+            <label for="correo">Correo</label>
+            <input id="correo" type="email" required />
+
+            <label for="token">Token de recuperación</label>
+            <input id="token" type="text" required />
+
+            <label for="nuevaContrasena">Nueva contraseña</label>
+            <input id="nuevaContrasena" type="password" required minlength="8" />
+
+            <label for="confirmarNuevaContrasena">Confirmar nueva contraseña</label>
+            <input id="confirmarNuevaContrasena" type="password" required minlength="8" />
+
+            <button type="submit">Restablecer contraseña</button>
+        </form>
+        <div id="resetMsg" class="msg"></div>
+    </div>
+
+    <script>
+        (function () {
+            const hash = window.location.hash;
+            if (hash.startsWith('#token=')) {
+                const token = decodeURIComponent(hash.substring(7));
+                document.getElementById('tokenBox').style.display = 'block';
+                document.getElementById('jwtOutput').value = token;
+                mostrarMensaje('googleMsg', 'Autenticación con Google completada. JWT generado.', true);
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const error = params.get('error');
+            if (error) {
+                mostrarMensaje('googleMsg', 'Error: ' + error, false);
+            }
+            if (params.get('correo')) {
+                document.getElementById('correo').value = params.get('correo');
+            }
+            if (params.get('token')) {
+                document.getElementById('token').value = params.get('token');
+            }
+        })();
+
+        function copiarJwt() {
+            const txt = document.getElementById('jwtOutput');
+            txt.select();
+            navigator.clipboard.writeText(txt.value);
+        }
+
+        function mostrarMensaje(id, texto, ok) {
+            const el = document.getElementById(id);
+            el.textContent = texto;
+            el.className = 'msg ' + (ok ? 'ok' : 'err');
+            el.style.display = 'block';
+        }
+
+        document.getElementById('resetForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const body = {
+                correo: document.getElementById('correo').value,
+                token: document.getElementById('token').value,
+                nuevaContrasena: document.getElementById('nuevaContrasena').value,
+                confirmarNuevaContrasena: document.getElementById('confirmarNuevaContrasena').value
+            };
+
+            const resp = await fetch('/api/auth/restablecer-contrasena', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+
+            const data = await resp.json();
+            mostrarMensaje('resetMsg', data.mensaje || (resp.ok ? 'Listo' : 'Error'), resp.ok);
+        });
+    </script>
+</body>
+</html>

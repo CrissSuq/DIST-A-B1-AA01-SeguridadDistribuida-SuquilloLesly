@@ -1,0 +1,16 @@
+## Visual Studio / .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+publish/
+
+## Secretos y configuracion local
+secrets.json
+appsettings.Development.json
+.env
+*.pfx
+*.key
